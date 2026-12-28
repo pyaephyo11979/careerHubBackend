@@ -1,0 +1,210 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  SEEKER
+  EMPLOYER
+  ADMIN
+}
+
+enum JobApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+  SUSPENDED
+}
+
+enum postJobStatus {
+  OPEN
+  CLOSED
+  DRAFT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String     @id @default(uuid())
+  name      String
+  username  String     @unique
+  email     String     @unique
+  password  String
+  phone     String?
+  roleId    String
+  Role      Role       @relation(fields: [roleId], references: [id])
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  SeekerProfile       SeekerProfile?
+  userProfileImage    UserProfileImage?
+  employerProfile     EmployerProfile?
+  refreshTokens       RefreshToken[]
+  devices             Device[]
+  oauthProviders      OAuthProvider[]
+  passwordResetTokens PasswordResetToken[]
+  otpcodes            OTPCode[]
+  auditLogs           AuditLog[]
+  approvalQueues      ApprovalQueue[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleName @unique
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Users User[]
+}
+
+model SeekerProfile {
+  id              String           @id @default(uuid())
+  userId          String           @unique
+  User            User             @relation(fields: [userId], references: [id])
+  resume          String?
+  skills          Json?
+  workExperience  Json?
+  education       Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  jobApplications JobApplication[]
+}
+
+model UserProfileImage {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  User      User     @relation(fields: [userId], references: [id])
+  imageUrl  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EmployerProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  User        User     @relation(fields: [userId], references: [id])
+  companyName String
+  website     String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  jobs        Job[]
+}
+
+model Job {
+  id              String           @id @default(uuid())
+  employerId      String
+  Employer        EmployerProfile  @relation(fields: [employerId], references: [id])
+  title           String
+  description     String
+  requirements    Json?
+  location        String
+  salary          Float?
+  status          postJobStatus    @default(OPEN)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  jobApplications JobApplication[]
+  approvalQueues  ApprovalQueue[]
+}
+
+model JobApplication {
+  id        String               @id @default(uuid())
+  jobId     String
+  Job       Job                  @relation(fields: [jobId], references: [id])
+  seekerId  String
+  Seeker    SeekerProfile        @relation(fields: [seekerId], references: [id])
+  status    JobApplicationStatus @default(PENDING)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  User      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Device {
+  id         String   @id @default(uuid())
+  userId     String
+  User       User     @relation(fields: [userId], references: [id])
+  deviceId   String   @unique
+  deviceType String
+  fcmToken   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model OAuthProvider {
+  id         String   @id @default(uuid())
+  userId     String
+  User       User     @relation(fields: [userId], references: [id])
+  provider   String
+  providerId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  User      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OTPCode {
+  id        String   @id @default(uuid())
+  userId    String
+  User      User     @relation(fields: [userId], references: [id])
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  User      User?    @relation(fields: [userId], references: [id])
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+}
+
+model ApprovalQueue {
+  id         String         @id @default(uuid())
+  jobId      String
+  Job        Job            @relation(fields: [jobId], references: [id])
+  approverId String
+  User       User           @relation(fields: [approverId], references: [id])
+  status     ApprovalStatus @default(PENDING)
+  createdAt  DateTime       @default(now())
+}
