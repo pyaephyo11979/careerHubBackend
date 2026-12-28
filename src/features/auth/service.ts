@@ -3,9 +3,15 @@ import prisma from "../../utils/prisma";
 import type { Role, RoleName, Device } from "../../generated/prisma/client";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import Mailer from "../../utils/mailer";
+import {
+  sentOTPCodeTemplate,
+  resetPasswordTemplate,
+} from "../../utils/emailTemplates";
 
 export default class AuthService {
   private prisma = prisma;
+  private mailer = new Mailer();
 
   async findRoleByName(name: RoleName): Promise<Role | null> {
     const role = await this.prisma.role.findUnique({
@@ -22,33 +28,37 @@ export default class AuthService {
     roleId: string;
   }) {
     const hashedPassword = await bcrypt.hash(data.password, 10);
-    const user = await this.prisma.user.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        username: data.username,
-        password: hashedPassword,
-        roleId: data.roleId,
-      },
-    });
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
-      expiresIn: "1h",
-    });
-    const refreshToken = jwt.sign(
-      { userId: user.id },
-      process.env.JWT_REFRESH_SECRET!,
-      {
-        expiresIn: "7d",
-      },
-    );
-    await this.prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        token: refreshToken,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-    });
-    return { user, token, refreshToken };
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          username: data.username,
+          password: hashedPassword,
+          roleId: data.roleId,
+        },
+      });
+      const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
+        expiresIn: "1h",
+      });
+      const refreshToken = jwt.sign(
+        { userId: user.id },
+        process.env.JWT_REFRESH_SECRET!,
+        {
+          expiresIn: "7d",
+        },
+      );
+      await this.prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          token: refreshToken,
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+      });
+      return { user, token, refreshToken };
+    } catch (error) {
+      throw new Error("Error occurred while creating user");
+    }
   }
 
   async login(data: { email: string; password: string; deviceInfo?: Device }) {
@@ -108,5 +118,46 @@ export default class AuthService {
       where: { id },
     });
     return user;
+  }
+
+  async forgotPassword(email: string) {
+    const user = await this.findUserByEmail(email);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
+      expiresIn: "1h",
+    });
+    await this.prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        token,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    await this.mailer.sendMail({
+      from: process.env.SMTP_USER!,
+      to: user.email,
+      subject: "Password Reset Request",
+      html: resetPasswordTemplate(token),
+    });
+    return token;
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { token },
+    });
+    if (!resetToken || resetToken.expiresAt < new Date()) {
+      throw new Error("Invalid or expired token");
+    }
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: resetToken.userId },
+      data: { password: hashedPassword },
+    });
+    await this.prisma.passwordResetToken.delete({
+      where: { token },
+    });
   }
 }

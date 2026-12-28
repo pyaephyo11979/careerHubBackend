@@ -31,7 +31,7 @@ enum UserStatus {
   SUSPENDED
 }
 
-enum postJobStatus {
+enum JobPostStatus {
   OPEN
   CLOSED
   DRAFT
@@ -41,6 +41,24 @@ enum ApprovalStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum PositionType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  TEMPORARY
+  INTERN
+  VOLUNTEER
+  OTHER
+}
+
+enum PositionLevel {
+  ENTRY_LEVEL
+  MID_LEVEL
+  SENIOR_LEVEL
+  DIRECTOR
+  EXECUTIVE
 }
 
 model User {
@@ -121,7 +139,9 @@ model Job {
   requirements    Json?
   location        String
   salary          Float?
-  status          postJobStatus    @default(OPEN)
+  positionType    PositionType
+  positionLevel   PositionLevel
+  status          JobPostStatus    @default(OPEN)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   jobApplications JobApplication[]

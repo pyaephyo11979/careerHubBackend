@@ -8,7 +8,16 @@ CREATE TYPE "JobApplicationStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
 CREATE TYPE "UserStatus" AS ENUM ('ACTIVE', 'INACTIVE', 'PENDING', 'SUSPENDED');
 
 -- CreateEnum
-CREATE TYPE "postJobStatus" AS ENUM ('OPEN', 'CLOSED', 'DRAFT');
+CREATE TYPE "JobPostStatus" AS ENUM ('OPEN', 'CLOSED', 'DRAFT');
+
+-- CreateEnum
+CREATE TYPE "ApprovalStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+
+-- CreateEnum
+CREATE TYPE "PositionType" AS ENUM ('FULL_TIME', 'PART_TIME', 'CONTRACT', 'TEMPORARY', 'INTERN', 'VOLUNTEER', 'OTHER');
+
+-- CreateEnum
+CREATE TYPE "PositionLevel" AS ENUM ('ENTRY_LEVEL', 'MID_LEVEL', 'SENIOR_LEVEL', 'DIRECTOR', 'EXECUTIVE');
 
 -- CreateTable
 CREATE TABLE "User" (
@@ -84,7 +93,9 @@ CREATE TABLE "Job" (
     "requirements" JSONB,
     "location" TEXT NOT NULL,
     "salary" DOUBLE PRECISION,
-    "status" "postJobStatus" NOT NULL DEFAULT 'OPEN',
+    "positionType" "PositionType" NOT NULL,
+    "positionLevel" "PositionLevel" NOT NULL,
+    "status" "JobPostStatus" NOT NULL DEFAULT 'OPEN',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -175,6 +186,17 @@ CREATE TABLE "AuditLog" (
     CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "ApprovalQueue" (
+    "id" TEXT NOT NULL,
+    "jobId" TEXT NOT NULL,
+    "approverId" TEXT NOT NULL,
+    "status" "ApprovalStatus" NOT NULL DEFAULT 'PENDING',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ApprovalQueue_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
 
@@ -240,3 +262,9 @@ ALTER TABLE "OTPCode" ADD CONSTRAINT "OTPCode_userId_fkey" FOREIGN KEY ("userId"
 
 -- AddForeignKey
 ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ApprovalQueue" ADD CONSTRAINT "ApprovalQueue_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ApprovalQueue" ADD CONSTRAINT "ApprovalQueue_approverId_fkey" FOREIGN KEY ("approverId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

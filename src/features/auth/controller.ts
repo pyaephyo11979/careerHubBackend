@@ -1,5 +1,10 @@
 import AuthService from "./service";
-import { loginSchema, registerSchema } from "./schema";
+import {
+  loginSchema,
+  registerSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "./schema";
 import type { Request, Response } from "express";
 import type { RoleName } from "../../generated/prisma/browser";
 export default class AuthController {
@@ -36,6 +41,20 @@ export default class AuthController {
       }
       const { user, token, refreshToken } = await this.authService.login(value);
       return res.status(200).json({ user, token, refreshToken });
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  async forgetPassword(req: Request, res: Response) {
+    try {
+      const { error, value } = forgotPasswordSchema.validate(req.body);
+      if (error) {
+        return res.status(400).json({ error: error.details[0].message });
+      }
+      await this.authService.forgotPassword(value.email);
+      return res.status(200).json({ message: "Password reset email sent" });
     } catch (err) {
       console.error(err);
       return res.status(500).json({ error: "Internal server error" });

@@ -1,9 +1,9 @@
+import "dotenv/config";
 import { httpServerHandler } from "cloudflare:node";
-import { env } from "cloudflare:workers";
 import server from "./server";
-server.listen(env.PORT!, () => {
-  console.log(`Server is running on port ${env.PORT}`);
+server.listen(process.env.PORT, () => {
+  console.log(`Server is running on port ${process.env.PORT}`);
 });
 export default httpServerHandler({
-  port: env.PORT!,
+  port: parseInt(process.env.PORT!),
 });
