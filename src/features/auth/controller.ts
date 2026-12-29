@@ -6,8 +6,8 @@ import {
   resetPasswordSchema,
 } from "./schema";
 import type { Request, Response } from "express";
-import type { RoleName } from "../../generated/prisma/browser";
-import { successResponse, errorResponse } from "../../utils/responseTemplate";
+import type { RoleName } from "@prisma/client";
+import { successResponse, errorResponse } from "@utils/responseTemplate";
 export default class AuthController {
   private authService = new AuthService();
 

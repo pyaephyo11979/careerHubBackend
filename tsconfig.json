@@ -10,7 +10,15 @@
 		"allowImportingTsExtensions": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"paths":{
+			"@/*": ["./src/*"],
+			"@utils/*": ["./src/utils/*"],
+			"@middlewares/*": ["./src/middlewares/*"],
+			"@prisma/*": ["./src/generated/prisma/*"],
+			"@features/*": ["./src/features/*"],
+			"@interfaces/*": ["./src/interfaces/*"],
+		}
 	},
 	"include": ["src", "test", "cloudflare.config.ts", ".cloudflare/types"],
 }

@@ -1,14 +1,14 @@
 import "dotenv/config";
-import prisma from "../../utils/prisma";
-import type { Role, RoleName, Device } from "../../generated/prisma/client";
+import prisma from "@utils/prisma";
+import type { Role, RoleName, Device } from "@prisma/client";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import Mailer from "../../utils/mailer";
+import Mailer from "@utils/mailer";
 import {
   sentOTPCodeTemplate,
   resetPasswordTemplate,
-} from "../../utils/emailTemplates";
-import * as logger from "../../utils/logger";
+} from "@utils/emailTemplates";
+import * as logger from "@utils/logger";
 
 export default class AuthService {
   private prisma = prisma;

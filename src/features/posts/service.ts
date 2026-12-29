@@ -1,8 +1,5 @@
-import prisma from "../../utils/prisma";
-import type {
-  PaginationParams,
-  FilterParams,
-} from "../../interfaces/interfaces";
+import prisma from "@utils/prisma";
+import type { PaginationParams, FilterParams } from "@interfaces/interfaces";
 export default class Service {
   private prisma = prisma;
 

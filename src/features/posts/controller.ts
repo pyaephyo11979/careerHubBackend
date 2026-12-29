@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import Service from "./service";
-import { successResponse, errorResponse } from "../../utils/responseTemplate";
+import { successResponse, errorResponse } from "@utils/responseTemplate";
 
 export default class Controller {
   private service = new Service();
