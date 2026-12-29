@@ -8,6 +8,7 @@ import {
   sentOTPCodeTemplate,
   resetPasswordTemplate,
 } from "../../utils/emailTemplates";
+import * as logger from "../../utils/logger";
 
 export default class AuthService {
   private prisma = prisma;
@@ -38,24 +39,27 @@ export default class AuthService {
           roleId: data.roleId,
         },
       });
-      const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
-        expiresIn: "1h",
-      });
-      const refreshToken = jwt.sign(
-        { userId: user.id },
-        process.env.JWT_REFRESH_SECRET!,
-        {
-          expiresIn: "7d",
-        },
-      );
-      await this.prisma.refreshToken.create({
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      const hashedOtp = await bcrypt.hash(otp, 10);
+      await this.prisma.oTPCode.create({
         data: {
           userId: user.id,
-          token: refreshToken,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          code: hashedOtp,
+          expiresAt: otpExpiry,
         },
       });
-      return { user, token, refreshToken };
+      await this.mailer.sendMail({
+        from: process.env.MAIL_FROM!,
+        to: user.email,
+        subject: "Your OTP Code",
+        html: sentOTPCodeTemplate(otp),
+      });
+      await logger.createLog(user.id, {
+        message: "User registered",
+        userId: user.id,
+      });
+      return { user };
     } catch (error) {
       throw new Error("Error occurred while creating user");
     }
@@ -106,6 +110,30 @@ export default class AuthService {
     }
   }
 
+  async verifyOTP(userId: string, code: string) {
+    const otpRecord = await this.prisma.oTPCode.findFirst({
+      where: { userId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!otpRecord) {
+      throw new Error("OTP code not found");
+    }
+    const isMatch = await bcrypt.compare(code, otpRecord.code);
+    if (!isMatch) {
+      throw new Error("Invalid OTP code");
+    }
+    if (otpRecord.expiresAt < new Date()) {
+      throw new Error("OTP code has expired");
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { isVerified: true },
+    });
+    await this.prisma.oTPCode.deleteMany({
+      where: { userId },
+    });
+  }
+
   async findUserByEmail(email: string) {
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -141,6 +169,11 @@ export default class AuthService {
       subject: "Password Reset Request",
       html: resetPasswordTemplate(token),
     });
+    await logger.passwordResetLog(user.id, {
+      message: "Password reset requested",
+      userId: user.id,
+      token,
+    });
     return token;
   }
 
@@ -159,5 +192,10 @@ export default class AuthService {
     await this.prisma.passwordResetToken.delete({
       where: { token },
     });
+    await logger.passwordChangeLog(resetToken.userId, {
+      message: "Password changed",
+      userId: resetToken.userId,
+    });
+    return { message: "Password reset successful" };
   }
 }

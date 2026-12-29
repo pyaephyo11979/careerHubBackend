@@ -7,6 +7,7 @@ import {
 } from "./schema";
 import type { Request, Response } from "express";
 import type { RoleName } from "../../generated/prisma/browser";
+import { successResponse, errorResponse } from "../../utils/responseTemplate";
 export default class AuthController {
   private authService = new AuthService();
 
@@ -22,14 +23,20 @@ export default class AuthController {
       if (!role) {
         return res.status(500).json({ error: "Default role not found" });
       }
-      const { user, token, refreshToken } = await this.authService.createUser({
+      const { user } = await this.authService.createUser({
         ...value,
         roleId: role.id,
       });
-      return res.status(201).json({ user, token, refreshToken });
+      res.cookie("userId", user.id, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+      });
+
+      return successResponse(res, { user }, 201);
     } catch (err) {
       console.error(err);
-      return res.status(500).json({ error: "Internal server error" });
+      return errorResponse(res, "Internal server error", 500);
     }
   }
 
@@ -40,10 +47,20 @@ export default class AuthController {
         return res.status(400).json({ error: error.details[0].message });
       }
       const { user, token, refreshToken } = await this.authService.login(value);
-      return res.status(200).json({ user, token, refreshToken });
+      res.cookie("userId", user.id, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+      });
+      res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+      });
+      return successResponse(res, { user, token }, 200);
     } catch (err) {
       console.error(err);
-      return res.status(500).json({ error: "Internal server error" });
+      return errorResponse(res, "Internal server error", 500);
     }
   }
 
@@ -54,10 +71,14 @@ export default class AuthController {
         return res.status(400).json({ error: error.details[0].message });
       }
       await this.authService.forgotPassword(value.email);
-      return res.status(200).json({ message: "Password reset email sent" });
+      return successResponse(
+        res,
+        { message: "Password reset email sent" },
+        200,
+      );
     } catch (err) {
       console.error(err);
-      return res.status(500).json({ error: "Internal server error" });
+      return errorResponse(res, "Internal server error", 500);
     }
   }
 
@@ -68,10 +89,14 @@ export default class AuthController {
         return res.status(400).json({ error: error.details[0].message });
       }
       await this.authService.resetPassword(value.token, value.newPassword);
-      return res.status(200).json({ message: "Password reset successful" });
+      return successResponse(
+        res,
+        { message: "Password reset successful" },
+        200,
+      );
     } catch (err) {
       console.error(err);
-      return res.status(500).json({ error: "Internal server error" });
+      return errorResponse(res, "Internal server error", 500);
     }
   }
 }
