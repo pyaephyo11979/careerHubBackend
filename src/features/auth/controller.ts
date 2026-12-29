@@ -60,4 +60,18 @@ export default class AuthController {
       return res.status(500).json({ error: "Internal server error" });
     }
   }
+
+  async resetPassword(req: Request, res: Response) {
+    try {
+      const { error, value } = resetPasswordSchema.validate(req.body);
+      if (error) {
+        return res.status(400).json({ error: error.details[0].message });
+      }
+      await this.authService.resetPassword(value.token, value.newPassword);
+      return res.status(200).json({ message: "Password reset successful" });
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
 }

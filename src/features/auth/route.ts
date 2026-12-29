@@ -1,10 +1,25 @@
-import express from "express";
+import { Router } from "express";
 import AuthController from "./controller";
 
-const router = express.Router();
-const authController = new AuthController();
+export default class AuthRoute {
+  public path = "/auth";
+  public router = Router();
+  private authController = new AuthController();
 
-router.post("/register", authController.register);
-router.post("/login", authController.login);
+  constructor() {
+    this.initializeRoutes();
+  }
 
-export default router;
+  private initializeRoutes() {
+    this.router.post(`${this.path}/register`, this.authController.register);
+    this.router.post(`${this.path}/login`, this.authController.login);
+    this.router.post(
+      `${this.path}/forgot-password`,
+      this.authController.forgetPassword,
+    );
+    this.router.post(
+      `${this.path}/reset-password`,
+      this.authController.resetPassword,
+    );
+  }
+}

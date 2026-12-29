@@ -136,7 +136,7 @@ export default class AuthService {
       },
     });
     await this.mailer.sendMail({
-      from: process.env.SMTP_USER!,
+      from: process.env.MAIL_FROM!,
       to: user.email,
       subject: "Password Reset Request",
       html: resetPasswordTemplate(token),
