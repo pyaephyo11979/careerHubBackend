@@ -99,4 +99,24 @@ export default class AuthController {
       return errorResponse(res, "Internal server error", 500);
     }
   }
+
+  async refreshToken(req: Request, res: Response) {
+    try {
+      const oldRefreshToken = req.cookies.refreshToken;
+      if (!oldRefreshToken) {
+        return res.status(401).json({ error: "Refresh token missing" });
+      }
+      const { token, refreshToken } =
+        await this.authService.refreshToken(oldRefreshToken);
+      res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+      });
+      return successResponse(res, { token }, 200);
+    } catch (err: any) {
+      console.error(err);
+      return errorResponse(res, err.message, 500);
+    }
+  }
 }

@@ -32,5 +32,10 @@ export default class AuthRoute {
       rateLimiter(10, 5 * 60 * 1000),
       this.authController.resetPassword,
     );
+    this.router.post(
+      `${this.path}/refresh-token`,
+      rateLimiter(10, 5 * 60 * 1000),
+      this.authController.refreshToken,
+    );
   }
 }
