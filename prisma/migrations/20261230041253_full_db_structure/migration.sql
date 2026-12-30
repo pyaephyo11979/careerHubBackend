@@ -19,6 +19,9 @@ CREATE TYPE "PositionType" AS ENUM ('FULL_TIME', 'PART_TIME', 'CONTRACT', 'TEMPO
 -- CreateEnum
 CREATE TYPE "PositionLevel" AS ENUM ('ENTRY_LEVEL', 'MID_LEVEL', 'SENIOR_LEVEL', 'DIRECTOR', 'EXECUTIVE');
 
+-- CreateEnum
+CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'PASSWORD_RESET', 'PASSWORD_CHANGE');
+
 -- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
@@ -31,6 +34,8 @@ CREATE TABLE "User" (
     "status" "UserStatus" NOT NULL DEFAULT 'ACTIVE',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
+    "isEmailVerified" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
@@ -42,6 +47,7 @@ CREATE TABLE "Role" (
     "description" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "Role_pkey" PRIMARY KEY ("id")
 );
@@ -50,12 +56,16 @@ CREATE TABLE "Role" (
 CREATE TABLE "SeekerProfile" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
+    "about" TEXT,
     "resume" TEXT,
     "skills" JSONB,
     "workExperience" JSONB,
     "education" JSONB,
+    "languages" JSONB,
+    "certifications" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "SeekerProfile_pkey" PRIMARY KEY ("id")
 );
@@ -67,6 +77,7 @@ CREATE TABLE "UserProfileImage" (
     "imageUrl" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "UserProfileImage_pkey" PRIMARY KEY ("id")
 );
@@ -80,6 +91,7 @@ CREATE TABLE "EmployerProfile" (
     "description" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "EmployerProfile_pkey" PRIMARY KEY ("id")
 );
@@ -95,11 +107,24 @@ CREATE TABLE "Job" (
     "salary" DOUBLE PRECISION,
     "positionType" "PositionType" NOT NULL,
     "positionLevel" "PositionLevel" NOT NULL,
+    "categoryId" TEXT NOT NULL,
     "status" "JobPostStatus" NOT NULL DEFAULT 'OPEN',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "Job_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "JobCategory" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
+
+    CONSTRAINT "JobCategory_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -110,6 +135,7 @@ CREATE TABLE "JobApplication" (
     "status" "JobApplicationStatus" NOT NULL DEFAULT 'PENDING',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "JobApplication_pkey" PRIMARY KEY ("id")
 );
@@ -122,6 +148,7 @@ CREATE TABLE "RefreshToken" (
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "RefreshToken_pkey" PRIMARY KEY ("id")
 );
@@ -135,6 +162,7 @@ CREATE TABLE "Device" (
     "fcmToken" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "Device_pkey" PRIMARY KEY ("id")
 );
@@ -147,6 +175,7 @@ CREATE TABLE "OAuthProvider" (
     "providerId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "OAuthProvider_pkey" PRIMARY KEY ("id")
 );
@@ -171,6 +200,7 @@ CREATE TABLE "OTPCode" (
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "OTPCode_pkey" PRIMARY KEY ("id")
 );
@@ -179,7 +209,7 @@ CREATE TABLE "OTPCode" (
 CREATE TABLE "AuditLog" (
     "id" TEXT NOT NULL,
     "userId" TEXT,
-    "action" TEXT NOT NULL,
+    "action" "AuditAction" NOT NULL,
     "details" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -193,6 +223,8 @@ CREATE TABLE "ApprovalQueue" (
     "approverId" TEXT NOT NULL,
     "status" "ApprovalStatus" NOT NULL DEFAULT 'PENDING',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
     CONSTRAINT "ApprovalQueue_pkey" PRIMARY KEY ("id")
 );
@@ -214,6 +246,9 @@ CREATE UNIQUE INDEX "UserProfileImage_userId_key" ON "UserProfileImage"("userId"
 
 -- CreateIndex
 CREATE UNIQUE INDEX "EmployerProfile_userId_key" ON "EmployerProfile"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "JobCategory_name_key" ON "JobCategory"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "RefreshToken_token_key" ON "RefreshToken"("token");
@@ -238,6 +273,9 @@ ALTER TABLE "EmployerProfile" ADD CONSTRAINT "EmployerProfile_userId_fkey" FOREI
 
 -- AddForeignKey
 ALTER TABLE "Job" ADD CONSTRAINT "Job_employerId_fkey" FOREIGN KEY ("employerId") REFERENCES "EmployerProfile"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Job" ADD CONSTRAINT "Job_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "JobCategory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "JobApplication" ADD CONSTRAINT "JobApplication_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "Job"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

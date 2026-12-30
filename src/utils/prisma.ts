@@ -7,6 +7,39 @@ const adapter = new PrismaNeon({
 
 const prisma = new PrismaClient({
   adapter,
+  omit: {
+    user: {
+      password: true,
+    },
+    employerProfile: {
+      userId: true,
+    },
+    seekerProfile: {
+      userId: true,
+    },
+    job: {
+      employerId: true,
+    },
+    jobApplication: {
+      jobId: true,
+      seekerId: true,
+    },
+    refreshToken: {
+      userId: true,
+    },
+    device: {
+      userId: true,
+    },
+    passwordResetToken: {
+      userId: true,
+    },
+    oTPCode: {
+      userId: true,
+    },
+    auditLog: {
+      userId: true,
+    },
+  },
 });
 
 export default prisma;

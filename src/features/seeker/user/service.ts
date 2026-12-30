@@ -4,7 +4,7 @@ import type { Prisma, User, SeekerProfile } from "@prisma/client";
 export default class Service {
   private prisma = prisma;
 
-  async getUserProfile(userId: User["id"]): Promise<User | null> {
+  async getUserProfile(userId: User["id"]) {
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -32,7 +32,7 @@ export default class Service {
         | "languages"
       >
     >,
-  ): Promise<SeekerProfile> {
+  ) {
     try {
       const existingProfile = await this.prisma.seekerProfile.findUnique({
         where: { userId },

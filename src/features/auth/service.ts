@@ -73,6 +73,9 @@ export default class AuthService {
     try {
       const user = await this.prisma.user.findUnique({
         where: { email: data.email },
+        omit: {
+          password: false,
+        },
       });
       if (!user) {
         throw new Error("User not found");
@@ -201,6 +204,9 @@ export default class AuthService {
     try {
       const resetToken = await this.prisma.passwordResetToken.findUnique({
         where: { token },
+        omit: {
+          userId: false,
+        },
       });
       if (!resetToken || resetToken.expiresAt < new Date()) {
         throw new Error("Invalid or expired token");
@@ -227,6 +233,9 @@ export default class AuthService {
     try {
       const storedToken = await this.prisma.refreshToken.findUnique({
         where: { token: oldRefreshToken },
+        omit: {
+          userId: false,
+        },
       });
       if (!storedToken || storedToken.expiresAt < new Date()) {
         throw new Error("Invalid or expired refresh token");

@@ -69,7 +69,7 @@ export default class Controller {
         company: company as string | undefined,
       };
       const posts = await this.service.getPosts(filterParams, paginationParams);
-      return successResponse(res, { posts }, 200);
+      return successResponse(res, { data: posts }, 200);
     } catch (error) {
       console.error(error);
       return errorResponse(res, "Internal server error", 500);

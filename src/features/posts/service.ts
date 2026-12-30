@@ -1,5 +1,6 @@
 import prisma from "@utils/prisma";
 import type { PaginationParams, FilterParams } from "@interfaces/interfaces";
+import { paginatedResults } from "@utils/paginate";
 export default class Service {
   private prisma = prisma;
 
@@ -126,17 +127,9 @@ export default class Service {
           employer: true,
         },
       });
+      const paginatedPosts = paginatedResults(posts, paginationParams);
 
-      const totalPosts = await this.prisma.job.count({
-        where: whereClause,
-      });
-
-      return {
-        posts,
-        totalPosts,
-        currentPage: page,
-        totalPages: Math.ceil(totalPosts / limit),
-      };
+      return paginatedPosts;
     } catch (error) {
       console.error("Error while filtering posts:", error);
       throw new Error("Error occurred while filtering posts");
