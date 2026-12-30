@@ -4,7 +4,7 @@ import { rateLimiter } from "@middlewares/rate_limitter";
 import { checkAuth, checkRole } from "@middlewares/auth_middleware";
 
 export default class JobApplicationRoutes {
-  public path = "/job-applications";
+  public path = "/seeker/job-applications";
   public router = Router();
   private controller = new Controller();
 

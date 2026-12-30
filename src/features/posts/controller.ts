@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import Service from "./service";
 import { successResponse, errorResponse } from "@utils/responseTemplate";
+import type { PaginationParams } from "@/interfaces/interfaces";
 
 export default class Controller {
   private service = new Service();
@@ -87,6 +88,25 @@ export default class Controller {
     } catch (error) {
       console.error(error);
       return errorResponse(res, "Internal server error", 500);
+    }
+  }
+
+  async getPostsByEmployerId(req: Request, res: Response) {
+    const employerId = (req as any).params.employerId;
+    const pagination: PaginationParams = {
+      limit: parseInt(req.query.limit as string) || 10,
+      page: parseInt(req.query.page as string) || 1,
+    };
+
+    try {
+      const posts = await this.service.getPostsByEmployerId(
+        employerId,
+        pagination,
+      );
+      return successResponse(res, posts);
+    } catch (error) {
+      console.error("Error in getPostsByEmployerId controller:", error);
+      return errorResponse(res, "Failed to fetch posts", 500);
     }
   }
 }

@@ -153,4 +153,20 @@ export default class Service {
       throw new Error("Error occurred while fetching the post");
     }
   }
+  async getPostsByEmployerId(employerId: string, pagination: PaginationParams) {
+    try {
+      const limit = pagination.limit || 10;
+      const page = pagination.page || 1;
+      const posts = await this.prisma.job.findMany({
+        where: { employerId },
+        skip: (page - 1) * limit,
+        take: limit,
+      });
+      const paginatedResult = await paginatedResults(posts, pagination);
+      return paginatedResult;
+    } catch (error) {
+      console.error("Error fetching posts by employer ID:", error);
+      throw new Error("Failed to fetch posts by employer ID");
+    }
+  }
 }

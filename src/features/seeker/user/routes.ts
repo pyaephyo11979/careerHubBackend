@@ -5,6 +5,7 @@ import { checkAuth, checkRole } from "@middlewares/auth_middleware";
 import { uploadPhoto, uploadResume } from "@middlewares/upload_middleware";
 
 export default class SeekerUserRoutes {
+  public path = "/seeker/user";
   private controller = new Controller();
   public router: Router;
 
@@ -15,14 +16,14 @@ export default class SeekerUserRoutes {
 
   private initializeRoutes() {
     this.router.get(
-      "/:userId/profile",
+      `${this.path}/:userId/profile`,
       rateLimiter(10, 5 * 60 * 1000),
       checkAuth,
       checkRole(["SEEKER"]),
       this.controller.getUserProfile,
     );
     this.router.post(
-      "/:userId/profile",
+      `${this.path}/:userId/profile`,
       rateLimiter(10, 5 * 60 * 1000),
       checkAuth,
       uploadResume.single("resume"),
@@ -30,7 +31,7 @@ export default class SeekerUserRoutes {
       this.controller.createSeekerProfile,
     );
     this.router.put(
-      "/:userId/profile",
+      `${this.path}/:userId/profile`,
       rateLimiter(10, 5 * 60 * 1000),
       checkAuth,
       uploadResume.single("resume"),
@@ -38,7 +39,7 @@ export default class SeekerUserRoutes {
       this.controller.updateSeekerProfile,
     );
     this.router.put(
-      "/:userId/profile/photo",
+      `${this.path}/:userId/profile/photo`,
       rateLimiter(10, 5 * 60 * 1000),
       checkAuth,
       uploadPhoto.single("photo"),

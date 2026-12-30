@@ -21,5 +21,9 @@ export default class PostRoute {
     );
     this.router.get(`${this.path}/:id`, this.controller.getPostById);
     this.router.get(`${this.path}`, this.controller.getPosts);
+    this.router.get(
+      `${this.path}/employer/:employerId`,
+      this.controller.getPostsByEmployerId,
+    );
   }
 }
