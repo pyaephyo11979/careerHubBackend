@@ -13,6 +13,7 @@ const prisma = new PrismaClient({
     },
     employerProfile: {
       userId: true,
+      companyId: true,
     },
     seekerProfile: {
       userId: true,
