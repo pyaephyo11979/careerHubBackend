@@ -19,7 +19,7 @@ const uploadResume = multer({
   storage: multerS3({
     s3: s3,
     bucket: process.env.BUCKET_NAME || "",
-    acl: "private",
+    acl: "public-read",
     key: function (req, file, cb) {
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
       const fileExtension = file.originalname.split(".").pop();
