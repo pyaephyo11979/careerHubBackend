@@ -17,7 +17,7 @@ export default class Controller {
   }
 
   async getAllPostsByEmployerId(req: Request, res: Response) {
-    const employerId = (req as any).user_id;
+    const employerId = (req as any).userId;
     const pagination: PaginationParams = {
       limit: parseInt(req.query.limit as string) || 10,
       page: parseInt(req.query.page as string) || 1,

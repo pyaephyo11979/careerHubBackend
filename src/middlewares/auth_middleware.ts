@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import prisma from "../utils/prisma";
+import { RoleName } from "@prisma/client";
 
 export const checkAuth = async (
   req: Request,
@@ -38,13 +39,17 @@ export const checkAuth = async (
 };
 
 export const checkRole = (roles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const user = (req as any).user; 
-    if (!user || !roles.includes(user.role)) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const userId = (req as any).userId;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { Role: true },
+    });
+    if (!user || !roles.includes(user.Role.name)) {
       return res.status(403).json({ message: "Forbidden" });
     }
     next();
   };
 };
 
-export const checkAdmin = checkRole(["ADMIN"]);
+export const checkAdmin = checkRole([RoleName.ADMIN]);

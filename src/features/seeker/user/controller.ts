@@ -8,7 +8,7 @@ export default class Controller {
 
   async getUserProfile(req: Request, res: Response): Promise<Response> {
     try {
-      const userId = (req as any).params.userId;
+      const userId = (req as any).userId;
       const userProfile = await this.service.getUserProfile(userId);
       return successResponse(res, userProfile);
     } catch (error) {
@@ -19,7 +19,7 @@ export default class Controller {
 
   async createSeekerProfile(req: Request, res: Response): Promise<Response> {
     try {
-      const userId = (req as any).params.userId;
+      const userId = (req as any).userId;
       const profileData = req.body;
       const { error } = seekerProfileCreateSchema.validate(profileData);
       if (error) {
@@ -42,7 +42,7 @@ export default class Controller {
 
   async updateSeekerProfile(req: Request, res: Response): Promise<Response> {
     try {
-      const userId = (req as any).params.userId;
+      const userId = (req as any).userId;
       const profileData = req.body;
       const { error } = seekerProfileUpdateSchema.validate(profileData);
       if (error) {
@@ -68,7 +68,7 @@ export default class Controller {
     res: Response,
   ): Promise<Response> {
     try {
-      const userId = (req as any).params.userId;
+      const userId = (req as any).userId;
       if (!req.file || !req.file.path) {
         return errorResponse(res, "No file uploaded", 400);
       }
