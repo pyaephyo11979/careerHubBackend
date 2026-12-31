@@ -1,14 +1,15 @@
 import Service from "./service";
 import { successResponse, errorResponse } from "@utils/responseTemplate";
 import type { Request, Response } from "express";
-import type { PaginationParams, FilterParams } from "@interfaces/interfaces";
+import type { PaginationParams } from "@interfaces/interfaces";
+import { createJobApplicationSchema } from "./schema";
 
 export default class Controller {
   private service = new Service();
 
   async getJobApplications(req: Request, res: Response) {
     try {
-      const seekerId = (req as any).params.seekerId;
+      const seekerId = (req as any).userId;
       const { page, limit } = req.query as unknown as PaginationParams;
       const paginationParams: PaginationParams = {
         page: parseInt(page as unknown as string) || 1,
@@ -47,9 +48,17 @@ export default class Controller {
 
   async applyForJob(req: Request, res: Response) {
     try {
-      const seekerId = (req as any).params.seekerId;
+      const { error } = createJobApplicationSchema.validate(req.body);
+      if (error) {
+        return errorResponse(res, error.details[0].message, 400);
+      }
+      const seekerId = (req as any).userId;
       const jobId = (req as any).params.jobId;
-      const jobApplication = await this.service.applyForJob(seekerId, jobId);
+      const jobApplication = await this.service.applyForJob(
+        seekerId,
+        req.body,
+        jobId,
+      );
       return successResponse(res, { data: jobApplication }, 201);
     } catch (error: any) {
       console.error(error);

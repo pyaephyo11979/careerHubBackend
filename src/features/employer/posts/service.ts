@@ -2,6 +2,7 @@ import prisma from "@utils/prisma";
 import type { Job } from "@prisma/client";
 import { paginatedResults } from "@/utils/paginate";
 import type { PaginationParams } from "@interfaces/interfaces";
+import { ApprovalStatus } from "@prisma/enums";
 export default class Service {
   private prisma = prisma;
 
@@ -43,6 +44,12 @@ export default class Service {
     try {
       const newPost = await this.prisma.job.create({
         data: postData,
+      });
+      await this.prisma.approvalQueue.create({
+        data: {
+          jobId: newPost.id,
+          status: ApprovalStatus.PENDING,
+        },
       });
       return newPost;
     } catch (error) {

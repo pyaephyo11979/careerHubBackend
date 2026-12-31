@@ -1,6 +1,7 @@
 import "dotenv/config";
 import prisma from "@utils/prisma";
 import type { Role, RoleName, Device } from "@prisma/client";
+import { UserStatus } from "@prisma/enums";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Mailer from "@utils/mailer";
@@ -17,7 +18,7 @@ export default class AuthService {
   async findRoleByName(name: RoleName): Promise<Role | null> {
     try {
       const role = await this.prisma.role.findUnique({
-        where: { name },
+        where: { name, deletedAt: null },
       });
       return role;
     } catch (error) {
@@ -72,13 +73,22 @@ export default class AuthService {
   async login(data: { email: string; password: string; deviceInfo?: Device }) {
     try {
       const user = await this.prisma.user.findUnique({
-        where: { email: data.email },
+        where: {
+          email: data.email,
+          deletedAt: null,
+        },
         omit: {
           password: false,
         },
       });
       if (!user) {
         throw new Error("User not found");
+      }
+      if (user.status === UserStatus.INACTIVE) {
+        throw new Error("User account is inactive");
+      }
+      if (user.status === UserStatus.SUSPENDED) {
+        throw new Error("User account is suspended");
       }
       const isMatch = await bcrypt.compare(data.password, user.password);
       if (!isMatch) {

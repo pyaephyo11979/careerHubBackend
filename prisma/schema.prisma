@@ -178,15 +178,17 @@ model JobCategory {
 }
 
 model JobApplication {
-  id        String               @id @default(uuid())
-  jobId     String
-  job       Job                  @relation(fields: [jobId], references: [id])
-  seekerId  String
-  seeker    SeekerProfile        @relation(fields: [seekerId], references: [id])
-  status    JobApplicationStatus @default(PENDING)
-  createdAt DateTime             @default(now())
-  updatedAt DateTime             @updatedAt
-  deletedAt DateTime?
+  id             String               @id @default(uuid())
+  jobId          String
+  job            Job                  @relation(fields: [jobId], references: [id])
+  seekerId       String
+  seeker         SeekerProfile        @relation(fields: [seekerId], references: [id])
+  expectedSalary Float?
+  coverLetter    String?
+  status         JobApplicationStatus @default(PENDING)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  deletedAt      DateTime?
 }
 
 model RefreshToken {
@@ -257,8 +259,8 @@ model ApprovalQueue {
   id         String         @id @default(uuid())
   jobId      String
   job        Job            @relation(fields: [jobId], references: [id])
-  approverId String
-  user       User           @relation(fields: [approverId], references: [id])
+  approverId String?
+  approver   User?          @relation(fields: [approverId], references: [id])
   status     ApprovalStatus @default(PENDING)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt

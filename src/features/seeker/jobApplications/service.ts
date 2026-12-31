@@ -51,7 +51,7 @@ export default class Service {
       throw new Error("Failed to fetch job application");
     }
   }
-  async applyForJob(seekerId: string, jobId: string) {
+  async applyForJob(seekerId: string, jobApplicationData: any, jobId: string) {
     try {
       const existingApplication = await this.prisma.jobApplication.findFirst({
         where: { seekerId, jobId },
@@ -63,6 +63,7 @@ export default class Service {
         data: {
           seekerId,
           jobId,
+          ...jobApplicationData,
         },
       });
       return newApplication;

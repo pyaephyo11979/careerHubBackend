@@ -1,6 +1,7 @@
 import prisma from "@utils/prisma";
 import type { PaginationParams, FilterParams } from "@interfaces/interfaces";
 import { paginatedResults } from "@utils/paginate";
+import { ApprovalStatus } from "@prisma/enums";
 export default class Service {
   private prisma = prisma;
 
@@ -77,7 +78,12 @@ export default class Service {
     queryParams: FilterParams,
     paginationParams: PaginationParams,
   ) {
-    const whereClause: any = {};
+    const whereClause: any = {
+      approvalQueue: {
+        status: ApprovalStatus.APPROVED,
+      },
+      deletedAt: null,
+    };
     try {
       if (queryParams.title) {
         whereClause.title = {
@@ -111,6 +117,13 @@ export default class Service {
           mode: "insensitive",
         };
       }
+      if (queryParams.salaryRange) {
+        const [minSalary, maxSalary] = queryParams.salaryRange.split("-");
+        whereClause.salary = {
+          gte: parseInt(minSalary),
+          lte: parseInt(maxSalary),
+        };
+      }
       const page = paginationParams.page || 1;
       const limit = paginationParams.limit || 10;
       const skip = (page - 1) * limit;
@@ -138,7 +151,11 @@ export default class Service {
   async getPostById(postId: string) {
     try {
       const post = await this.prisma.job.findUnique({
-        where: { id: postId },
+        where: {
+          id: postId,
+          deletedAt: null,
+          approvalQueue: { status: ApprovalStatus.APPROVED },
+        },
         include: {
           category: true,
           employer: true,
@@ -158,7 +175,11 @@ export default class Service {
       const limit = pagination.limit || 10;
       const page = pagination.page || 1;
       const posts = await this.prisma.job.findMany({
-        where: { employerId },
+        where: {
+          employerId,
+          deletedAt: null,
+          approvalQueue: { status: ApprovalStatus.APPROVED },
+        },
         skip: (page - 1) * limit,
         take: limit,
       });

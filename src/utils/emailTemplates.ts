@@ -153,3 +153,23 @@ export const resetPasswordTemplate = (token: string) => {
     ),
   });
 };
+
+export const jobApplicationApprovedTemplate = (jobTitle: string) => {
+  const accent = "#059669";
+  return renderLayout({
+    preheader: `Your application for ${jobTitle} has been approved.`,
+    title: "Job Application Approved",
+    accent,
+    content: `
+        <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#475569;">
+          Congratulations! Your application for the position of <strong>${escapeHtml(jobTitle)}</strong> has been approved by the employer.
+        </p>
+        <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#475569;">
+          Please wait for further instructions from the employer regarding the next steps in the hiring process.
+        </p>
+        <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#475569;">
+          Check your application at <a href="${APP_URL}" style="color:${accent};font-weight:500;">${BRAND_NAME}</a> for updates.
+        </p>
+      `,
+  });
+};
